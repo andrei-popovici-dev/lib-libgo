@@ -1,12 +1,18 @@
-# TODO: Can we create build rules for the Makefiles instead?
+define _gen_gomk =
+$(call golibnametomk,$(1)): $(UK_FETCH) $(UK_FETCH-y) $($(call vprefix_golib,$(1),SRCS)) $($(call vprefix_golib,$(1),SRCS-y))
+	$$(call verbose_cmd,GOMK,$(1),$$(GO_PY3) $$(GO_BM) -b $(1) \
+		$$($(call vgolib,$(1))_BASE) \
+		-o $$@ \
+		$$($(call vprefix_golib,$(1),SRCS)) \
+		$$($(call vprefix_golib,$(1),SRCS-y)))
+endef
+
 ifneq ($(call qstrip,$(UK_GOLIBS_R) $(UK_GOLIBS_R-y)),)
 $(foreach L,$(UK_GOLIBS_R) $(UK_GOLIBS_R-y), \
-	$(shell $(GO_PY3) $(GO_BM) -b $(L) \
-		$($(call vgolib,$(L))_BASE) \
-		-o $(call golibnametomk,$(L)) \
-		$($(call vprefix_golib,$(L),SRCS)) \
-		$($(call vprefix_golib,$(L),SRCS-y))); \
-	$(eval include $(call golibnametomk,$(L))); \
+	$(if $(filter clean clean-% properclean distclean %config help print-% fetch,$(MAKECMDGOALS)), \
+		$(eval -include $(call golibnametomk,$(L))), \
+		$(eval $(call _gen_gomk,$(L))) \
+		$(eval include $(call golibnametomk,$(L)))) \
 )
 endif
 
